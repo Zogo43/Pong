@@ -27,27 +27,63 @@ local function movePong(dt)
   pong.y = pong.y - math.sin(rad) * pong.speed * dt
 end
 
+local function mirrorAngle()
+  local mirrored_angle = 180 - pong.theta
+  if mirrored_angle < 0 then
+    mirrored_angle = 360 + mirrored_angle
+  end
+  if mirrored_angle >= 270 and mirrored_angle < 330 then
+    mirrored_angle = 330
+  end
+  if mirrored_angle <= 270 and mirrored_angle > 210 then
+    mirrored_angle = 210
+  end
+  if mirrored_angle >= 90 and mirrored_angle < 150 then
+    mirrored_angle = 150
+  end
+  if mirrored_angle <= 90 and mirrored_angle < 30 then
+    mirrored_angle = 30
+  end
+  return mirrored_angle
+end
+
 local function bouncePong()
   -- Player Collision
   if pong.x + pong.radius >= player.x and pong.x + pong.radius <= player.x + rect.width then
     if pong.y >= player.y and pong.y <= player.y + rect.height then
-      pong.theta = 180 - pong.theta
+      pong.theta = 180 - pong.theta + math.random(-20,20)
       pong.x = player.x - pong.radius
-      -- obj.has_bounced = obj.has_bounced + 1
+      pong.has_bounced = true
     end
+  end
+  -- Computer Collision  
+  if pong.x <= computer.x + rect.width and pong.x >= computer.x then
+    if pong.y >= computer.y and pong.y <= computer.y + rect.height then
+      pong.theta = 180 - pong.theta + math.random(-20,20)
+      pong.x = computer.x + rect.width
+      pong.has_bounced = true
+    end
+  end
+  -- Right Wall
+  if pong.x + pong.radius >= WIDTH then
+    COMPUTER_SCORE = COMPUTER_SCORE + 1
+    pong.has_bounced = false
+    pong.x = pong.init_x
+    pong.y = pong.init_y + math.random(-150,150)
+    pong.theta = mirrorAngle()
   end
   -- Top Wall
   if pong.y - pong.radius <= 0 then
     pong.theta = 360 - pong.theta
     pong.y = pong.radius
   end
-  -- Computer Collision  
-  if pong.x <= computer.x + rect.width and pong.x >= computer.x then
-    if pong.y >= computer.y and pong.y <= computer.y + rect.height then
-      pong.theta = 180 - pong.theta
-      pong.x = computer.x + rect.width
-      -- obj.has_bounced = obj.has_bounced + 1
-    end
+  -- Left Wall
+  if pong.x <= 0 then
+    PLAYER_SCORE = PLAYER_SCORE + 1
+    pong.has_bounced = false
+    pong.x = pong.init_x
+    pong.y = pong.init_y + math.random(-150,150)
+    pong.theta = mirrorAngle()
   end
   -- Bottom Wall
   if pong.y + pong.radius >= HEIGHT then
@@ -70,14 +106,29 @@ local function player_behaviour(dt)
 end
 
 local function pong_behaviour(dt)
+  if pong.has_bounced then
+    pong.speed = 600
+  else
+    pong.speed = pong.init_speed
+  end
   movePong(dt)
   bouncePong()
+end
+
+local function moveTowardsPong()
+  local increment = 4
+  if pong.y > computer.y + rect.height/2 then
+  	computer.y = computer.y + increment
+  end
+  if pong.y < computer.y + rect.height/2 then
+  	computer.y = computer.y - increment
+  end
 end
 
 local function computer_behaviour()
   if pong.y - rect.height/2 >= 0 then
     if pong.y + rect.height/2 <= HEIGHT then
-    	computer.y = pong.y - rect.height/2
+      moveTowardsPong()
     end
   end
 end
@@ -102,13 +153,15 @@ function love.load()
     y = player.y
   }
   pong = {
+    init_x = WIDTH/2-5,
     x = WIDTH/2-5,
+    init_y = HEIGHT/2,
     y = HEIGHT/2,
     radius = 7,
     init_speed = 225,
     speed = 400,
     theta = 30,
-    has_bounced = 0,
+    has_bounced = false,
   }
 end
 
@@ -123,4 +176,6 @@ function love.draw()
   love.graphics.rectangle("fill", computer.x, computer.y, rect.width, rect.height)
   love.graphics.rectangle("fill", pong.x, pong.y, pong.radius*2, pong.radius*2)
   drawDottedLine(WIDTH/2, 0, 10, 15, HEIGHT, 10)
+  love.graphics.print(COMPUTER_SCORE, WIDTH/4, 50)
+  love.graphics.print(PLAYER_SCORE, WIDTH*3/4, 50)
 end
