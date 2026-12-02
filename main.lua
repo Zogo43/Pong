@@ -1,9 +1,6 @@
-RNG = love.math.newRandomGenerator(os.time())
 WIDTH, HEIGHT = love.graphics.getDimensions()
 PLAYER_SCORE = 0
 COMPUTER_SCORE = 0
-GAME_START = false
-GAME_OVER = false
 
 local rect
 local player
@@ -31,31 +28,32 @@ local function movePong(dt)
   pong.y = pong.y - math.sin(rad) * pong.speed * dt
 end
 
+local function normalize(theta, norm)
+  local angle = theta
+  if theta >= 270 and theta <= 360-norm then
+    angle = 360-norm
+  end
+  if theta <= 270 and theta >= 180+norm then
+    angle = 180+norm
+  end
+  if theta >= 90 and theta <= 180-norm then
+    angle = 180-norm
+  end
+  if theta <= 90 and theta >= norm then
+    angle = norm
+  end
+  return angle
+end
+
 local function mirrorAngle()
-  local mirrored_angle = 180 - pong.theta
-  if mirrored_angle < 0 then
-    mirrored_angle = 360 + mirrored_angle
-  end
-  if mirrored_angle >= 270 and mirrored_angle < 330 then
-    mirrored_angle = 330
-  end
-  if mirrored_angle <= 270 and mirrored_angle > 210 then
-    mirrored_angle = 210
-  end
-  if mirrored_angle >= 90 and mirrored_angle < 150 then
-    mirrored_angle = 150
-  end
-  if mirrored_angle <= 90 and mirrored_angle < 30 then
-    mirrored_angle = 30
-  end
-  return mirrored_angle
+  return normalize((-pong.theta) % 360, 30)
 end
 
 local function bouncePong()
   -- Player Collision
   if pong.x + pong.radius >= player.x and pong.x + pong.radius <= player.x + rect.width then
     if pong.y >= player.y and pong.y <= player.y + rect.height then
-      pong.theta = 180 - pong.theta + math.random(-20,20)
+      pong.theta = normalize((180 - pong.theta + math.random(-20,20)) % 360, 60)
       pong.x = player.x - pong.radius
       pong.has_bounced = true
       love.audio.play(plop)
@@ -64,7 +62,7 @@ local function bouncePong()
   -- Computer Collision  
   if pong.x <= computer.x + rect.width and pong.x >= computer.x then
     if pong.y >= computer.y and pong.y <= computer.y + rect.height then
-      pong.theta = 180 - pong.theta + math.random(-20,20)
+      pong.theta = normalize((180 - pong.theta + math.random(-20,20)) % 360, 60)
       pong.x = computer.x + rect.width
       pong.has_bounced = true
       love.audio.play(plop)
@@ -78,10 +76,11 @@ local function bouncePong()
     pong.y = pong.init_y + math.random(-150,150)
     pong.theta = mirrorAngle()
     love.audio.play(peeeeeep)
+    pong.waiting = 1
   end
   -- Top Wall
   if pong.y - pong.radius <= 0 then
-    pong.theta = 360 - pong.theta
+    pong.theta = (360 - pong.theta) % 360
     pong.y = pong.radius
     love.audio.play(beeep)
   end
@@ -93,10 +92,11 @@ local function bouncePong()
     pong.y = pong.init_y + math.random(-150,150)
     pong.theta = mirrorAngle()
     love.audio.play(peeeeeep)
+    pong.waiting = 1
   end
   -- Bottom Wall
   if pong.y + pong.radius >= HEIGHT then
-    pong.theta = 360 - pong.theta
+    pong.theta = (360 - pong.theta) % 360
     pong.y = HEIGHT - pong.radius
     love.audio.play(beeep)
   end
@@ -116,13 +116,17 @@ local function player_behaviour(dt)
 end
 
 local function pong_behaviour(dt)
-  if pong.has_bounced then
-    pong.speed = 600
+  if pong.waiting > 0 then
+    pong.waiting = pong.waiting - dt
   else
-    pong.speed = pong.init_speed
+    if pong.has_bounced then
+      pong.speed = 600
+    else
+      pong.speed = pong.init_speed
+    end
+    movePong(dt)
+    bouncePong()
   end
-  movePong(dt)
-  bouncePong()
 end
 
 local function moveTowardsPong()
@@ -142,12 +146,6 @@ local function computer_behaviour()
     end
   end
 end
-
--- local function gameStart(state)
---   if love.keyboard.isDown("space") then
---     state = true
---   end
--- end
 
 function love.load()
   rect = {
@@ -172,6 +170,7 @@ function love.load()
     speed = 400,
     theta = 30,
     has_bounced = false,
+    waiting = 0
   }
   font = love.graphics.newFont("Assets/Font/pong-score.otf", 60)
   beeep = love.audio.newSource("Assets/SFX/ping_pong_8bit_beeep.ogg", "static")
