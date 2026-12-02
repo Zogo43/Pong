@@ -9,6 +9,10 @@ local rect
 local player
 local computer
 local pong
+local font
+local beeep
+local peeeeeep
+local plop
 
 --- Draws a vertical dotted line using recursion.
 local function drawDottedLine(x, start, length, space, height, width)
@@ -54,6 +58,7 @@ local function bouncePong()
       pong.theta = 180 - pong.theta + math.random(-20,20)
       pong.x = player.x - pong.radius
       pong.has_bounced = true
+      love.audio.play(plop)
     end
   end
   -- Computer Collision  
@@ -62,6 +67,7 @@ local function bouncePong()
       pong.theta = 180 - pong.theta + math.random(-20,20)
       pong.x = computer.x + rect.width
       pong.has_bounced = true
+      love.audio.play(plop)
     end
   end
   -- Right Wall
@@ -71,11 +77,13 @@ local function bouncePong()
     pong.x = pong.init_x
     pong.y = pong.init_y + math.random(-150,150)
     pong.theta = mirrorAngle()
+    love.audio.play(peeeeeep)
   end
   -- Top Wall
   if pong.y - pong.radius <= 0 then
     pong.theta = 360 - pong.theta
     pong.y = pong.radius
+    love.audio.play(beeep)
   end
   -- Left Wall
   if pong.x <= 0 then
@@ -84,11 +92,13 @@ local function bouncePong()
     pong.x = pong.init_x
     pong.y = pong.init_y + math.random(-150,150)
     pong.theta = mirrorAngle()
+    love.audio.play(peeeeeep)
   end
   -- Bottom Wall
   if pong.y + pong.radius >= HEIGHT then
     pong.theta = 360 - pong.theta
     pong.y = HEIGHT - pong.radius
+    love.audio.play(beeep)
   end
 end
 
@@ -163,6 +173,10 @@ function love.load()
     theta = 30,
     has_bounced = false,
   }
+  font = love.graphics.newFont("Assets/Font/pong-score.otf", 60)
+  beeep = love.audio.newSource("Assets/SFX/ping_pong_8bit_beeep.ogg", "static")
+  peeeeeep = love.audio.newSource("Assets/SFX/ping_pong_8bit_peeeeeep.ogg", "static")
+  plop = love.audio.newSource("Assets/SFX/ping_pong_8bit_plop.ogg", "static")
 end
 
 function love.update(dt)
@@ -176,6 +190,6 @@ function love.draw()
   love.graphics.rectangle("fill", computer.x, computer.y, rect.width, rect.height)
   love.graphics.rectangle("fill", pong.x, pong.y, pong.radius*2, pong.radius*2)
   drawDottedLine(WIDTH/2, 0, 10, 15, HEIGHT, 10)
-  love.graphics.print(COMPUTER_SCORE, WIDTH/4, 50)
-  love.graphics.print(PLAYER_SCORE, WIDTH*3/4, 50)
+  love.graphics.print(COMPUTER_SCORE, font, WIDTH/4, 50)
+  love.graphics.print(PLAYER_SCORE, font, WIDTH*3/4, 50)
 end
